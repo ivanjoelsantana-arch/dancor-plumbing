@@ -250,7 +250,7 @@ void main(){
   }
 
   /* =====================================================================
-     5. REVEALS: review cards (staggered, highlight sweeps in) + price card
+     5. REVEALS: review cards (staggered, highlight sweeps in)
      ===================================================================== */
   const cardIO = new IntersectionObserver(es => es.forEach(e => {
     if (!e.isIntersecting) return;
@@ -460,8 +460,6 @@ void main(){
       const b = it.querySelector('.acc-btn'), p = it.querySelector('.acc-panel');
       b.setAttribute('aria-expanded', open);
       if (open) p.removeAttribute('inert'); else p.setAttribute('inert', '');
-      const pc = it.querySelector('.pricecard'); // rating bars fill as the answer opens
-      if (pc) { clearTimeout(pc._t); if (open) pc._t = setTimeout(() => pc.classList.add('in'), reduce ? 0 : 380); else pc.classList.remove('in'); }
     };
     items.forEach(it => it.querySelector('.acc-btn').addEventListener('click', () => {
       const opening = !it.classList.contains('open');

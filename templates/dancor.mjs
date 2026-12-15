@@ -46,8 +46,6 @@ const reviewCard = (r, cls = 'rc') => `<figure class="${cls}">
 
 export const page = (c) => {
   const b = c.biz;
-  const tot = c.priceStats.great + c.priceStats.reasonable + c.priceStats.expensive;
-  const pct = (v) => Math.round((v / tot) * 100);
   const est = `href="${b.estimate}" target="_blank" rel="noopener"`;
 
   const ld = {
@@ -231,17 +229,6 @@ ${SCRIPTS.map(u => `<link rel="preload" as="script" href="${u}">`).join('')}
           <div class="acc-ans">
             <p class="obj-lead">${esc(o.lead)}</p>
             <p class="obj-body">${esc(o.a)}</p>
-            ${o.price ? `<div class="pricecard">
-              <div class="pc-title">How ${tot} customers rated Dancor’s price on Google</div>
-              <div class="pc-bars">
-                <div class="pc-row"><span>Great price</span><div class="pc-track"><i style="--w:${pct(c.priceStats.great)}%"></i></div><b>${c.priceStats.great}</b></div>
-                <div class="pc-row"><span>Reasonable</span><div class="pc-track"><i style="--w:${pct(c.priceStats.reasonable)}%"></i></div><b>${c.priceStats.reasonable}</b></div>
-                <div class="pc-row zero"><span>Expensive</span><div class="pc-track"><i style="--w:0%"></i></div><b>${c.priceStats.expensive}</b></div>
-              </div>
-              <div class="pc-sub">What customers reported paying</div>
-              <ul class="pc-paid">${c.pricePaid.map(p => `<li><span>${esc(p.job)}</span><b>${esc(p.p)}</b><small>${esc(p.who)}</small></li>`).join('')}</ul>
-              <p class="pc-note">Price ranges as reported by reviewers on Google. Every job is quoted before work begins.</p>
-            </div>` : ''}
           </div>
           <div class="obj-revs${o.reviews.length === 1 ? ' one' : ''}">
             ${o.reviews.map(r => reviewCard(r, 'rc')).join('\n            ')}

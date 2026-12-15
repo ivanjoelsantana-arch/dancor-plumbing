@@ -87,8 +87,7 @@ export default {
     {
       q: 'How do I know I’m not getting ripped off?',
       lead: 'You get the price before the wrench comes out.',
-      a: 'Clear, upfront pricing with no hidden fees, so you understand the cost before any work starts. You don’t have to take our word for it, either. Here’s how customers rated the price on Google:',
-      price: true,
+      a: 'Clear, upfront pricing with no hidden fees, so you understand the cost before any work starts. You don’t have to take our word for it, either. Here’s what customers say about the price.',
       reviews: [
         { n: 'Shari Kenny', ctx: 'Google review', t: 'Dan was friendly, professional, and arrived promptly… [[The pricing was very fair and reasonable, with no surprises.]]' },
         { n: 'Tony McCallum', ctx: 'Pipe & faucet repair · $200–400', t: 'Great service from Dancor Plumbing. [[Licensed, professional, and fair pricing with no surprises.]] They got the job done right the first time.' },
@@ -157,16 +156,6 @@ export default {
         { n: 'Cate', ctx: 'Google review', t: 'Prompt service, arriving on time and when scheduled. Friendly, efficient and knowledgeable. [[The work being done was explained.]] Very satisfied' },
       ],
     },
-  ],
-
-  // Google "price assessment" tallies (19 reviewers rated price: 11 great, 8 reasonable, 0 expensive)
-  priceStats: { great: 11, reasonable: 8, expensive: 0 },
-  pricePaid: [
-    { job: 'Shut-off valve install', p: '$1–200', who: 'Bade S.' },
-    { job: 'Shower tap repair', p: '$1–200', who: 'Sylvie T.' },
-    { job: 'Drain cleaning', p: '$1–200', who: 'Joleen M.' },
-    { job: 'After-hours toilet, drain & sewer', p: '$200–400', who: 'Angela B.' },
-    { job: 'Saturday-evening drain & sewer', p: '$200–400', who: 'Jason M.' },
   ],
 
   // ---- carousel: 22 more real Google reviews (none repeated from above) ----
