@@ -55,7 +55,7 @@ export const page = (c) => {
 <title>${esc(c.seo.title)}</title>
 <meta name="description" content="${esc(c.seo.description)}">
 <meta name="theme-color" content="#070c16">
-<meta property="og:title" content="${esc(c.seo.title)}"><meta property="og:description" content="${esc(c.seo.description)}"><meta property="og:image" content="assets/og.jpg"><meta property="og:type" content="website">
+<meta property="og:title" content="${esc(c.seo.title)}"><meta property="og:description" content="${esc(c.seo.description)}"><meta property="og:image" content="${c.seo.url ? c.seo.url + 'assets/og.jpg' : 'assets/og.jpg'}">${c.seo.url ? `<meta property="og:url" content="${c.seo.url}"><link rel="canonical" href="${c.seo.url}"><meta name="twitter:card" content="summary_large_image">` : ''}<meta property="og:type" content="website">
 <link rel="icon" type="image/png" href="assets/favicon.png"><link rel="apple-touch-icon" href="assets/favicon.png">
 <link rel="preload" as="image" href="assets/logo-nodrop.webp" type="image/webp"><link rel="preload" as="image" href="assets/logo-drop.webp" type="image/webp">
 <link rel="preload" as="image" href="assets/${c.hero.img}.webp" type="image/webp">

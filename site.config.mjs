@@ -44,6 +44,7 @@ export default {
   },
 
   seo: {
+    url: 'https://dancor-plumbing.vercel.app/', // live address; change here if a custom domain is added
     title: 'Dancor Plumbing | The Miramichi Plumber Who Actually Picks Up',
     description: 'Licensed & insured plumber in Miramichi, NB. 45 five-star Google reviews. Upfront pricing, on-time arrivals, clean work, evenings and weekends. Call Dan: (506) 251-5574.',
   },
