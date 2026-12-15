@@ -1,0 +1,11 @@
+# build output (Vercel rebuilds it from source on every push)
+dist/
+# local-only
+.env
+.env.local
+.vercel
+node_modules/
+.DS_Store
+.claude/
+# unused kit stock footage (12 MB); the site uses the real photos in work/dancor/img
+stock/
