@@ -147,8 +147,9 @@ void main(){
   float lb=smoothstep(1.2,0.,length(p-vec2(-.7,.62)))*.45;
   float L=.16+.84*max(la,lb);
   vec3 bg=vec3(.028,.048,.085);vec3 blue=vec3(.087,.477,.98);
-  vec3 col=bg+blue*c*.16*L+vec3(.55,.8,1.)*pow(c,4.)*.045*L+blue*ring*.07;
-  col=mix(col,bg,smoothstep(.15,-.6,p.y)*.65);
+  vec3 base=vec3(.05,.085,.15)+blue*(.11*la+.06*lb); // lifted navy with soft pools of blue light
+  vec3 col=base+blue*c*.17*L+vec3(.55,.8,1.)*pow(c,4.)*.05*L+blue*ring*.07;
+  col=mix(col,bg,smoothstep(-.05,-.62,p.y)*.55);
   gl_FragColor=vec4(col,1.);
 }`;
     const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(s)); return null; } return s; };
