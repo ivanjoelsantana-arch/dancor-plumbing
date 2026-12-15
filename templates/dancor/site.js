@@ -433,4 +433,48 @@ void main(){
     mf.addEventListener('mouseleave', off);
     D.addEventListener('pointerdown', e => { if (!mf.contains(e.target)) off(); });
   })();
+
+  /* =====================================================================
+     12. THE NINE WORRIES — accordion. One answer open at a time; closed
+         panels are inert (no hidden focus). Re-measures scroll effects
+         after each change so the pinned gallery below stays in sync.
+     ===================================================================== */
+  (function worries() {
+    const items = [...D.querySelectorAll('.acc-item')]; if (!items.length) return;
+    const nav = D.getElementById('nav');
+    let refreshT;
+    const remeasure = () => {
+      clearTimeout(refreshT);
+      refreshT = setTimeout(() => {
+        if (lenis && lenis.resize) lenis.resize();
+        if (hasGsap) ScrollTrigger.refresh();
+      }, reduce ? 0 : 800);
+    };
+    const set = (it, open) => {
+      it.classList.toggle('open', open);
+      const b = it.querySelector('.acc-btn'), p = it.querySelector('.acc-panel');
+      b.setAttribute('aria-expanded', open);
+      if (open) p.removeAttribute('inert'); else p.setAttribute('inert', '');
+      const pc = it.querySelector('.pricecard'); // rating bars fill as the answer opens
+      if (pc) { clearTimeout(pc._t); if (open) pc._t = setTimeout(() => pc.classList.add('in'), reduce ? 0 : 380); else pc.classList.remove('in'); }
+    };
+    items.forEach(it => it.querySelector('.acc-btn').addEventListener('click', () => {
+      const opening = !it.classList.contains('open');
+      items.forEach(o => { if (o !== it && o.classList.contains('open')) set(o, false); });
+      set(it, opening);
+      remeasure();
+      if (!opening) return;
+      // when an answer above closes, this row slides up: keep its header on screen
+      setTimeout(() => {
+        const top = it.getBoundingClientRect().top, off = (nav ? nav.offsetHeight : 70) + 12;
+        if (top < off || top > innerHeight * .6) {
+          if (lenis) lenis.scrollTo(it, { offset: -off, duration: 1 });
+          else scrollTo({ top: scrollY + top - off, behavior: reduce ? 'auto' : 'smooth' });
+        }
+      }, reduce ? 0 : 780);
+    }));
+    // deep links like #w4 open that answer
+    const fromHash = () => { const t = location.hash && D.querySelector(location.hash); if (t && t.classList.contains('acc-item') && !t.classList.contains('open')) t.querySelector('.acc-btn').click(); };
+    addEventListener('hashchange', fromHash); fromHash();
+  })();
 })();

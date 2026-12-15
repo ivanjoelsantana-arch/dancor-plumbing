@@ -177,34 +177,35 @@ export const page = (c) => {
       <h2 class="h2" data-lines>${c.worries.h}</h2>
       <p class="sec-p" data-reveal>${esc(c.worries.p)}</p>
     </header>
-    <ol class="w-index" data-reveal aria-label="Jump to a worry">
-      ${c.objections.map((o, i) => `<li><a href="#w${i + 1}"><span>${pad(i)}</span>${esc(o.q)}</a></li>`).join('\n      ')}
-    </ol>
-    <div class="objs">
-      ${c.objections.map((o, i) => `<article class="obj" id="w${i + 1}">
-        <div class="obj-q">
-          <div class="obj-n"><span>${pad(i)}</span><i>/ ${pad(c.objections.length - 1)}</i></div>
-          <h3 class="obj-worry">“${esc(o.q)}”</h3>
-        </div>
-        <div class="obj-a">
-          <p class="obj-lead" data-reveal>${esc(o.lead)}</p>
-          <p class="obj-body" data-reveal>${esc(o.a)}</p>
-          ${o.price ? `<div class="pricecard" data-reveal>
-            <div class="pc-title">How ${tot} customers rated Dancor’s price on Google</div>
-            <div class="pc-bars">
-              <div class="pc-row"><span>Great price</span><div class="pc-track"><i style="--w:${pct(c.priceStats.great)}%"></i></div><b>${c.priceStats.great}</b></div>
-              <div class="pc-row"><span>Reasonable</span><div class="pc-track"><i style="--w:${pct(c.priceStats.reasonable)}%"></i></div><b>${c.priceStats.reasonable}</b></div>
-              <div class="pc-row zero"><span>Expensive</span><div class="pc-track"><i style="--w:0%"></i></div><b>${c.priceStats.expensive}</b></div>
-            </div>
-            <div class="pc-sub">What customers reported paying</div>
-            <ul class="pc-paid">${c.pricePaid.map(p => `<li><span>${esc(p.job)}</span><b>${esc(p.p)}</b><small>${esc(p.who)}</small></li>`).join('')}</ul>
-            <p class="pc-note">Price ranges as reported by reviewers on Google. Every job is quoted before work begins.</p>
-          </div>` : ''}
-          <div class="obj-revs">
-            ${o.reviews.map(r => reviewCard(r, 'rc') ).join('\n            ')}
+    <div class="acc" id="acc" data-reveal>
+      ${c.objections.map((o, i) => `<div class="acc-item${i === 0 ? ' open' : ''}" id="w${i + 1}">
+        <h3 class="acc-h"><button class="acc-btn" type="button" id="w${i + 1}-b" aria-expanded="${i === 0}" aria-controls="w${i + 1}-p">
+          <span class="acc-n">${pad(i)}</span>
+          <span class="acc-q">${esc(o.q)}</span>
+          <span class="acc-meta">${I.gc}<span>${o.reviews.length} review${o.reviews.length > 1 ? 's' : ''}</span></span>
+          <span class="acc-ic" aria-hidden="true"></span>
+        </button></h3>
+        <div class="acc-panel" id="w${i + 1}-p" role="region" aria-labelledby="w${i + 1}-b"${i === 0 ? '' : ' inert'}><div class="acc-inner"><div class="acc-body">
+          <div class="acc-ans">
+            <p class="obj-lead">${esc(o.lead)}</p>
+            <p class="obj-body">${esc(o.a)}</p>
+            ${o.price ? `<div class="pricecard">
+              <div class="pc-title">How ${tot} customers rated Dancor’s price on Google</div>
+              <div class="pc-bars">
+                <div class="pc-row"><span>Great price</span><div class="pc-track"><i style="--w:${pct(c.priceStats.great)}%"></i></div><b>${c.priceStats.great}</b></div>
+                <div class="pc-row"><span>Reasonable</span><div class="pc-track"><i style="--w:${pct(c.priceStats.reasonable)}%"></i></div><b>${c.priceStats.reasonable}</b></div>
+                <div class="pc-row zero"><span>Expensive</span><div class="pc-track"><i style="--w:0%"></i></div><b>${c.priceStats.expensive}</b></div>
+              </div>
+              <div class="pc-sub">What customers reported paying</div>
+              <ul class="pc-paid">${c.pricePaid.map(p => `<li><span>${esc(p.job)}</span><b>${esc(p.p)}</b><small>${esc(p.who)}</small></li>`).join('')}</ul>
+              <p class="pc-note">Price ranges as reported by reviewers on Google. Every job is quoted before work begins.</p>
+            </div>` : ''}
           </div>
-        </div>
-      </article>`).join('\n      ')}
+          <div class="obj-revs${o.reviews.length === 1 ? ' one' : ''}">
+            ${o.reviews.map(r => reviewCard(r, 'rc')).join('\n            ')}
+          </div>
+        </div></div></div>
+      </div>`).join('\n      ')}
     </div>
     <div class="mid-cta" data-reveal>
       <p>That’s all nine. <em>Still have a question?</em> Ask the guy who’ll do the work.</p>
