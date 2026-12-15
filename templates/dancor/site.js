@@ -53,28 +53,31 @@
   });
 
   /* =====================================================================
-     2. LOADER — the CSS timeline (site.css) runs ~1.7s from the moment the
-        sliced logo has loaded (.go, set by an inline script). The screen
-        clears once that timeline is done AND the hero is ready.
+     2. LOADER — the page's boot script plays the intro first and only then
+        runs this file (see dancor.mjs), so by now the intro has played.
+        Hand off once the hero photo is in and the main thread is quiet
+        again (all the setup below has finished), so the exit never stutters.
      ===================================================================== */
+  window.__siteBooted = true;
   const loader = D.getElementById('loader');
-  const tracked = [...D.querySelectorAll('.hero-frame img, .l-drop img')];
-  let got = 0; const need = tracked.length + 2;
-  const tick = () => { got++; };
-  tracked.forEach(im => { if (im.complete) tick(); else { im.addEventListener('load', tick, { once: true }); im.addEventListener('error', tick, { once: true }); } });
-  (D.fonts ? D.fonts.ready : Promise.resolve()).then(() => { tick(); initLines(); });
-  if (D.readyState === 'complete') tick(); else addEventListener('load', tick, { once: true });
-  setTimeout(() => { got = need; }, 4000); // never hold the page hostage
-
-  const MIN = reduce ? 300 : 1720;
+  const heroImg = D.querySelector('.hero-frame img');
+  const heroReady = !heroImg || heroImg.complete ? Promise.resolve()
+    : new Promise(r => { heroImg.addEventListener('load', r, { once: true }); heroImg.addEventListener('error', r, { once: true }); });
+  (D.fonts ? D.fonts.ready : Promise.resolve()).then(() => initLines());
+  // resolves after 3 steady frames in a row (main thread idle), or after cap ms
+  const calm = (cap) => new Promise(r => {
+    const s = performance.now(); let p = 0, n = 0;
+    (function f() { requestAnimationFrame(t => { n = p && t - p < 40 ? n + 1 : 0; p = t; if (n >= 3 || t - s > cap) r(); else f(); }); })();
+  });
+  const MIN = reduce ? 300 : 1800;
   let finished = false;
-  (function waitLoader() {
-    if (finished) return;
-    if (!loader) { finished = true; startSite(); return; }
-    const t0 = window.__lt0;
-    if (t0 !== undefined && performance.now() - t0 >= MIN && got >= need) { finishLoader(); return; }
-    setTimeout(waitLoader, 50);
-  })();
+  setTimeout(() => {
+    const t0 = window.__lt0 || 0;
+    Promise.race([heroReady, new Promise(r => setTimeout(r, 4000))])
+      .then(() => new Promise(r => setTimeout(r, Math.max(0, MIN - (performance.now() - t0)))))
+      .then(() => calm(1200))
+      .then(() => { if (finished) return; if (!loader || !loader.isConnected) { finished = true; startSite(); } else finishLoader(); });
+  }, 0);
 
   function finishLoader() {
     finished = true;
@@ -93,6 +96,8 @@
     loader.classList.add('out', fly ? 'fly' : 'fade');
     setTimeout(startSite, reduce ? 0 : 360);
     setTimeout(() => { body.classList.add('logo-in'); loader.remove(); }, reduce ? 420 : 1010);
+    // re-measure scroll effects only once the hand-off and hero reveal are done (it's heavy)
+    setTimeout(() => { const go = () => { if (hasGsap) ScrollTrigger.refresh(); }; window.requestIdleCallback ? requestIdleCallback(go, { timeout: 800 }) : go(); }, reduce ? 500 : 1900);
   }
 
   function startSite() {
@@ -102,7 +107,6 @@
     const h1 = D.getElementById('h1');
     if (h1) revealLines(h1, 120);
     if (location.hash) { const t = D.querySelector(location.hash); if (t) setTimeout(() => go(t), 300); }
-    if (hasGsap) ScrollTrigger.refresh();
   }
 
   /* =====================================================================

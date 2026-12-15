@@ -2,6 +2,14 @@
 // Uses the CCC engine (premium2.css/js: grain, cursor, Lenis, reveals, footer aurora) untouched,
 // plus its own site.css / site.js layer.
 
+import { readFileSync } from 'node:fs';
+// loader art is inlined so the intro never waits on (or races) a network request
+const inline = (f) => 'data:image/webp;base64,' + readFileSync(new URL('../work/dancor/img/' + f, import.meta.url)).toString('base64');
+const LOADER_SPRITE = inline('loader-sprite.webp'), LOADER_DROP = inline('loader-drop.webp');
+// page scripts: downloaded in parallel during the intro, executed only after it has played (see boot script)
+const SCRIPTS = ['https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js',
+  'https://unpkg.com/lenis@1.1.14/dist/lenis.min.js', 'https://unpkg.com/split-type@0.3.4/umd/index.min.js', '_shared/premium2.js', 'site.js'];
+
 const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // [[phrase]] -> <mark>phrase</mark>, applied after escaping
 const hl = (s) => esc(s).replace(/\[\[(.+?)\]\]/g, '<mark>$1</mark>');
@@ -57,7 +65,7 @@ export const page = (c) => {
 <meta name="theme-color" content="#070c16">
 <meta property="og:title" content="${esc(c.seo.title)}"><meta property="og:description" content="${esc(c.seo.description)}"><meta property="og:image" content="${c.seo.url ? c.seo.url + 'assets/og.jpg' : 'assets/og.jpg'}">${c.seo.url ? `<meta property="og:url" content="${c.seo.url}"><link rel="canonical" href="${c.seo.url}"><meta name="twitter:card" content="summary_large_image">` : ''}<meta property="og:type" content="website">
 <link rel="icon" type="image/png" href="assets/favicon.png"><link rel="apple-touch-icon" href="assets/favicon.png">
-<link rel="preload" as="image" href="assets/logo-nodrop.webp" type="image/webp"><link rel="preload" as="image" href="assets/logo-drop.webp" type="image/webp">
+${SCRIPTS.map(u => `<link rel="preload" as="script" href="${u}">`).join('')}
 <link rel="preload" as="image" href="assets/${c.hero.img}.webp" type="image/webp">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=${c.font}&display=swap" rel="stylesheet">
@@ -72,7 +80,7 @@ export const page = (c) => {
 <!-- ============ LOADER: a drop falls into the waterline, the letters surface on the ripple,
      the drop bobs back into the "O", PLUMBING fans out, a gleam passes, then the logo glides into
      the nav while the waterline sweeps up the screen and clears it ============ -->
-<div class="loader" id="loader" aria-hidden="true">
+<div class="loader" id="loader" aria-hidden="true" style="--ls:url(${LOADER_SPRITE});--ld:url(${LOADER_DROP})">
   <div class="l-bg"></div>
   <div class="l-edge"></div>
   <div class="l-panel">
@@ -82,16 +90,50 @@ export const page = (c) => {
         <span class="l-rings"><b></b><b></b><b></b></span>
         <span class="l-splash"><i style="--sx:-54px;--sy:-46px"></i><i style="--sx:-24px;--sy:-70px"></i><i style="--sx:6px;--sy:-84px"></i><i style="--sx:32px;--sy:-62px"></i><i style="--sx:58px;--sy:-40px"></i></span>
         ${LOGO_TOP.map(([x0, x1], i) => piece('lt', x0, 8, x1 - x0, 378, `--d:${Math.abs(i - 4)}`)).join('')}
-        <span class="l-drop" style="${box(1446, 119, 150, 215)}"><img src="assets/logo-drop.webp" alt=""></span>
-        <span class="l-fall" style="${box(1446, 119, 150, 215)}"><img src="assets/logo-drop.webp" alt=""></span>
+        <span class="l-drop" style="${box(1446, 119, 150, 215)}"><i></i></span>
+        <span class="l-fall" style="${box(1446, 119, 150, 215)}"><i></i></span>
         ${LOGO_BOT.map(([x0, x1], i) => piece('lb', x0, 427, x1 - x0, 85, `--d:${[3, 2, 1, 0, 0, 1, 2, 3][i]};--dx:${(((999 - (x0 + x1) / 2) / 1998) * 42).toFixed(2)}`)).join('')}
-        <span class="l-sheen"></span>
+        <span class="l-sheen"><i></i></span>
       </div>
       <div class="l-meta">Licensed &amp; insured<i></i>Miramichi, NB</div>
     </div>
   </div>
 </div>
-<script>(function(){var l=document.getElementById('loader'),i=new Image(),g=function(){if(!l.classList.contains('go')){l.classList.add('go');window.__lt0=performance.now();}};i.onload=i.onerror=g;i.src='assets/logo-nodrop.webp';setTimeout(g,800);})()</script>
+<script>
+/* Loader boot. A CSS animation only advances on rendered frames, so if heavy work lands on the
+   main thread mid-intro, the intro freezes and then skips ahead. So:
+   1. start it only once the page is parsed, the webfonts are in, the (inlined) logo art is
+      decoded and frames are arriving steadily;
+   2. run the page scripts (preloaded meanwhile) only after the intro has played. */
+(function () {
+  var D = document, l = D.getElementById('loader');
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, INTRO = reduce ? 300 : 1800; // every intro animation has finished by 1.75s
+  var SCRIPTS = ${JSON.stringify(SCRIPTS)};
+  var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  var frame = function () { return new Promise(function (r) { requestAnimationFrame(function () { r(); }); }); };
+  // resolves after 3 steady frames in a row (main thread idle), or after cap ms
+  var calm = function (cap) { return new Promise(function (r) {
+    var s = performance.now(), p = 0, n = 0;
+    (function f() { requestAnimationFrame(function (t) { n = p && t - p < 40 ? n + 1 : 0; p = t; if (n >= 3 || t - s > cap) r(); else f(); }); })();
+  }); };
+  var decode = function (v) {
+    var m = /url\\(["']?([^"')]+)["']?\\)/.exec(getComputedStyle(l).getPropertyValue(v));
+    if (!m) return 0; var i = new Image(); i.src = m[1]; return i.decode ? i.decode().catch(function () {}) : 0;
+  };
+  var boot = function () { SCRIPTS.forEach(function (src) { var s = D.createElement('script'); s.src = src; s.async = false; D.body.appendChild(s); }); };
+  var parsed = new Promise(function (r) { if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', function () { r(); }, { once: true }); else r(); });
+  if (!l) { parsed.then(boot); return; }
+  var fonts = parsed.then(frame).then(function () { return D.fonts && D.fonts.ready; });
+  Promise.race([Promise.all([parsed, fonts, decode('--ls'), decode('--ld')]), wait(3500)])
+    .then(function () { return calm(900); })
+    .then(function () {
+      l.classList.add('go'); window.__lt0 = performance.now();
+      setTimeout(boot, INTRO);
+      // last resort: if the page scripts never take over, never trap the visitor behind the loader
+      setTimeout(function () { if (!window.__siteBooted && l.isConnected) { D.body.classList.remove('is-loading'); D.body.classList.add('ready', 'logo-in'); l.remove(); } }, INTRO + 8000);
+    });
+})();
+</script>
 
 <a class="skip" href="#main">Skip to content</a>
 
@@ -342,11 +384,6 @@ export const page = (c) => {
 <!-- mobile sticky action bar -->
 <div class="mbar" id="mbar"><a href="tel:${b.tel}">${I.phone}<span>Call Dan</span></a><a ${est}><span>Get an Estimate</span>${I.arrow}</a></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-<script src="https://unpkg.com/lenis@1.1.14/dist/lenis.min.js"></script>
-<script src="https://unpkg.com/split-type@0.3.4/umd/index.min.js"></script>
-<script src="_shared/premium2.js"></script>
-<script src="site.js"></script>
+<noscript><style>.loader{display:none}body.is-loading{overflow:auto}</style></noscript>
 </body></html>`;
 };
